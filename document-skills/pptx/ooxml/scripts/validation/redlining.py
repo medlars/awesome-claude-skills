@@ -67,7 +67,11 @@ class RedliningValidator:
             # Unpack original docx
             try:
                 with zipfile.ZipFile(self.original_docx, "r") as zip_ref:
-                    zip_ref.extractall(temp_path)
+                    dest_root = Path(temp_path).resolve()
+                    for member in zip_ref.infolist():
+                        if not (dest_root / member.filename).resolve().is_relative_to(dest_root):
+                            raise ValueError(f"Refusing unsafe archive member path: {member.filename!r}")
+                    zip_ref.extractall(dest_root)
             except Exception as e:
                 print(f"FAILED - Error unpacking original docx: {e}")
                 return False

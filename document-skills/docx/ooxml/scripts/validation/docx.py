@@ -5,6 +5,7 @@ Validator for Word document XML files against XSD schemas.
 import re
 import tempfile
 import zipfile
+from pathlib import Path
 
 import lxml.etree
 
@@ -198,7 +199,11 @@ class DOCXSchemaValidator(BaseSchemaValidator):
             with tempfile.TemporaryDirectory() as temp_dir:
                 # Unpack original docx
                 with zipfile.ZipFile(self.original_file, "r") as zip_ref:
-                    zip_ref.extractall(temp_dir)
+                    dest_root = Path(temp_dir).resolve()
+                    for member in zip_ref.infolist():
+                        if not (dest_root / member.filename).resolve().is_relative_to(dest_root):
+                            raise ValueError(f"Refusing unsafe archive member path: {member.filename!r}")
+                    zip_ref.extractall(dest_root)
 
                 # Parse document.xml
                 doc_xml_path = temp_dir + "/word/document.xml"

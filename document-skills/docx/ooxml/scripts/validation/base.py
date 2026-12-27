@@ -888,7 +888,11 @@ class BaseSchemaValidator:
 
             # Extract original file
             with zipfile.ZipFile(self.original_file, "r") as zip_ref:
-                zip_ref.extractall(temp_path)
+                dest_root = Path(temp_path).resolve()
+                for member in zip_ref.infolist():
+                    if not (dest_root / member.filename).resolve().is_relative_to(dest_root):
+                        raise ValueError(f"Refusing unsafe archive member path: {member.filename!r}")
+                zip_ref.extractall(dest_root)
 
             # Find corresponding file in original
             original_xml_file = temp_path / relative_path
