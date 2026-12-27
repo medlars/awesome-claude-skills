@@ -12,9 +12,14 @@ assert len(sys.argv) == 3, "Usage: python unpack.py <office_file> <output_dir>"
 input_file, output_dir = sys.argv[1], sys.argv[2]
 
 # Extract and format
-output_path = Path(output_dir)
+output_path = Path(output_dir).resolve()
 output_path.mkdir(parents=True, exist_ok=True)
-zipfile.ZipFile(input_file).extractall(output_path)
+with zipfile.ZipFile(input_file) as zf:
+    for member in zf.infolist():
+        target = (output_path / member.filename).resolve()
+        if not target.is_relative_to(output_path):
+            raise ValueError(f"Refusing unsafe archive member path: {member.filename!r}")
+    zf.extractall(output_path)
 
 # Pretty print all XML files
 xml_files = list(output_path.rglob("*.xml")) + list(output_path.rglob("*.rels"))
